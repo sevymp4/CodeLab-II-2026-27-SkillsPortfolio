@@ -1,209 +1,242 @@
 import os
 import tkinter as tk
 from tkinter import messagebox
+from tkinter import ttk
 
 
 BACKGROUND = "#F9F4D3"
 CARD = "#FFFFFF"
 HEADER = "#596B83"
-TEXT = "#797979"
+INK = "#797979"
 BUTTON = "#C0B8A7"
 
 
-def find_student_file():
-    folder = os.path.dirname(os.path.abspath(__file__))
-    paths = [
-        os.path.join(folder, "studentMarks.txt"),
-        os.path.join(folder, "..", "A1 - Resources", "studentMarks.txt"),
+def find_data_file():
+    script_folder = os.path.dirname(os.path.abspath(__file__))
+    possible_paths = [
+        os.path.join(script_folder, "studentMarks.txt"),
+        os.path.join(script_folder, "..", "A1 - Resources", "studentMarks.txt"),
     ]
-
-    for path in paths:
+    for path in possible_paths:
         if os.path.isfile(path):
             return os.path.abspath(path)
-
     raise FileNotFoundError("Could not find studentMarks.txt")
 
 
 class StudentManager:
     def __init__(self, root):
         self.root = root
-        self.file_name = find_student_file()
+        self.data_file = find_data_file()
         self.students = self.load_students()
 
         root.title("Student Manager")
         root.geometry("700x600")
         root.resizable(False, False)
         root.configure(bg=BACKGROUND)
+        root.grid_rowconfigure(0, weight=1)
+        root.grid_columnconfigure(0, weight=1)
 
-        self.home = tk.Frame(root, bg=BACKGROUND)
-        self.results = tk.Frame(root, bg=BACKGROUND)
-        self.home.place(x=0, y=0, relwidth=1, relheight=1)
-        self.results.place(x=0, y=0, relwidth=1, relheight=1)
+        self.home_frame = tk.Frame(root, bg=BACKGROUND)
+        self.results_frame = tk.Frame(root, bg=BACKGROUND)
+        self.home_frame.grid(row=0, column=0, sticky="nsew")
+        self.results_frame.grid(row=0, column=0, sticky="nsew")
 
-        self.make_home_screen()
-        self.make_results_screen()
+        self.build_home()
+        self.build_results()
         self.show_home()
 
-    def make_header(self, parent, text):
-        header = tk.Frame(parent, bg=HEADER, height=105)
+    def build_home(self):
+        header = tk.Frame(self.home_frame, bg=HEADER, height=105)
         header.pack(fill="x")
         header.pack_propagate(False)
-        label = tk.Label(
+        tk.Label(
             header,
-            text=text,
+            text="STUDENTS RESULTS MANAGER",
             bg=HEADER,
             fg="white",
             font=("Avenir Next", 30, "bold"),
+        ).pack(expand=True)
+
+        body = tk.Frame(self.home_frame, bg=BACKGROUND)
+        body.pack(fill="both", expand=True)
+
+        card_canvas = tk.Canvas(
+            body, width=660, height=470, bg=BACKGROUND, highlightthickness=0
         )
-        label.pack(expand=True)
-        return label
+        card_canvas.pack(expand=True)
+        card_canvas.create_rectangle(10, 10, 650, 460, fill="#D8D2BE", outline="#D8D2BE")
+        card_canvas.create_rectangle(0, 0, 640, 450, fill=CARD, outline=CARD)
 
-    def make_home_screen(self):
-        self.make_header(self.home, "STUDENTS RESULTS MANAGER")
+        card = tk.Frame(card_canvas, bg=CARD)
+        card_canvas.create_window(320, 225, width=610, height=420, window=card)
+        menu = tk.Frame(card, bg=CARD)
+        menu.pack(expand=True)
 
-        card = tk.Frame(self.home, bg=CARD)
-        card.pack(pady=20, padx=30, fill="both", expand=True)
-
-        buttons = (
+        actions = (
             ("View All Records", self.view_all),
-            ("Find Student", self.find_student_window),
+            ("Find Student", self.view_individual),
             ("Highest Total", self.view_highest),
             ("Lowest Total", self.view_lowest),
-            ("Sort Records", self.sort_window),
-            ("Add Student", self.add_student_window),
-            ("Delete Student", self.delete_student_window),
-            ("Update Student", self.update_student_window),
+            ("Sort Records", self.sort_records),
+            ("Add Student", self.add_student),
+            ("Delete Student", self.delete_student),
+            ("Update Student", self.update_student),
         )
-
-        menu = tk.Frame(card, bg=CARD)
-        menu.place(relx=0.5, rely=0.5, anchor="center")
-
-        for i, (text, command) in enumerate(buttons):
+        for index, (text, command) in enumerate(actions):
             tk.Button(
                 menu,
                 text=text,
                 command=command,
                 bg=BUTTON,
                 fg="#333333",
+                activebackground="#AFA797",
+                activeforeground="#333333",
                 relief="flat",
+                bd=0,
+                highlightthickness=0,
                 font=("Arial", 12, "bold"),
                 width=20,
                 height=2,
                 cursor="hand2",
-            ).grid(row=i // 2, column=i % 2, padx=8, pady=8)
+            ).grid(row=index // 2, column=index % 2, padx=8, pady=8)
 
-    def make_results_screen(self):
-        self.results_title = self.make_header(
-            self.results, "STUDENT RESULTS"
+    def build_results(self):
+        header = tk.Frame(self.results_frame, bg=HEADER, height=105)
+        header.pack(fill="x")
+        header.pack_propagate(False)
+        self.results_heading = tk.Label(
+            header,
+            text="STUDENT RESULTS",
+            bg=HEADER,
+            fg="white",
+            font=("Avenir Next", 30, "bold"),
         )
+        self.results_heading.pack(expand=True)
 
-        card = tk.Frame(self.results, bg=CARD)
-        card.pack(pady=20, padx=30, fill="both", expand=True)
+        body = tk.Frame(self.results_frame, bg=BACKGROUND)
+        body.pack(fill="both", expand=True)
 
+        card_canvas = tk.Canvas(
+            body, width=660, height=470, bg=BACKGROUND, highlightthickness=0
+        )
+        card_canvas.pack(expand=True)
+        card_canvas.create_rectangle(10, 10, 650, 460, fill="#D8D2BE", outline="#D8D2BE")
+        card_canvas.create_rectangle(0, 0, 640, 450, fill=CARD, outline=CARD)
+
+        card = tk.Frame(card_canvas, bg=CARD)
+        card_canvas.create_window(320, 225, width=590, height=420, window=card)
+        card.grid_rowconfigure(0, weight=1)
+        card.grid_columnconfigure(0, weight=1)
+
+        text_frame = tk.Frame(card, bg=CARD)
+        text_frame.grid(row=0, column=0, sticky="nsew", padx=14, pady=(10, 0))
         self.output = tk.Text(
-            card,
+            text_frame,
             wrap="word",
             font=("Arial", 11),
             bg=CARD,
-            fg=TEXT,
+            fg=INK,
             padx=12,
             pady=12,
             relief="flat",
         )
-        self.output.pack(side="top", fill="both", expand=True)
+        scrollbar = tk.Scrollbar(text_frame, command=self.output.yview)
+        self.output.config(yscrollcommand=scrollbar.set)
+        self.output.pack(side="left", fill="both", expand=True)
+        scrollbar.pack(side="right", fill="y")
 
-        bottom = tk.Frame(card, bg=CARD)
-        bottom.pack(side="bottom", fill="x")
-
+        controls = tk.Frame(card, bg=CARD)
+        controls.grid(row=1, column=0, sticky="ew")
         tk.Button(
-            bottom,
+            controls,
             text="Back",
             command=self.show_home,
             bg=BUTTON,
             fg="#333333",
             relief="flat",
+            bd=0,
+            highlightthickness=0,
             font=("Arial", 12, "bold"),
             width=15,
             height=2,
-        ).pack(side="left", padx=20, pady=20)
-
+        ).pack(side="left", padx=20, pady=(12, 24))
         tk.Button(
-            bottom,
+            controls,
             text="Quit",
             command=self.root.destroy,
             bg=BUTTON,
             fg="#333333",
+            activebackground="#AFA797",
+            activeforeground="#333333",
             relief="flat",
+            bd=0,
+            highlightthickness=0,
             font=("Arial", 12, "bold"),
             width=12,
             height=1,
-        ).pack(side="right", padx=20, pady=20)
+        ).pack(side="right", padx=20, pady=(12, 24))
 
     def show_home(self):
-        self.home.tkraise()
+        self.home_frame.tkraise()
 
     def load_students(self):
-        with open(self.file_name, "r", encoding="utf-8") as file:
+        students = []
+        with open(self.data_file, "r", encoding="utf-8") as file:
             lines = [line.strip() for line in file if line.strip()]
 
         if not lines:
             raise ValueError("studentMarks.txt is empty.")
 
         try:
-            count = int(lines[0])
+            declared_count = int(lines[0])
         except ValueError:
             raise ValueError("The first line must contain the student count.")
 
-        if len(lines) - 1 != count:
+        if len(lines) - 1 != declared_count:
             raise ValueError(
-                "Expected {} students, found {}.".format(count, len(lines) - 1)
+                f"Expected {declared_count} students, found {len(lines) - 1}."
             )
 
-        students = []
-        for number, line in enumerate(lines[1:], start=2):
+        for line_number, line in enumerate(lines[1:], 2):
             fields = [field.strip() for field in line.split(",")]
             if len(fields) != 6:
-                raise ValueError(
-                    "Line {} is not a valid student record.".format(number)
-                )
+                raise ValueError("Line {} is not a valid student record.".format(line_number))
 
             code, name, cw1, cw2, cw3, exam = fields
-            students.append(
-                self.check_student(code, name, cw1, cw2, cw3, exam)
-            )
+            student = self.validate_student(code, name, cw1, cw2, cw3, exam)
+            students.append(student)
         return students
 
-    def check_student(self, code, name, cw1, cw2, cw3, exam):
+    def validate_student(self, code, name, cw1, cw2, cw3, exam):
+        code = code.strip()
+        name = name.strip()
         try:
             code_number = int(code)
         except ValueError:
             raise ValueError("Student number must be a whole number.")
-
         if not 1000 <= code_number <= 9999:
             raise ValueError("Student number must be from 1000 to 9999.")
-        if not name.strip():
+        if not name:
             raise ValueError("Student name cannot be empty.")
 
         marks = []
-        for value, maximum, label in (
+        for mark, maximum, label in (
             (cw1, 20, "Coursework 1"),
             (cw2, 20, "Coursework 2"),
             (cw3, 20, "Coursework 3"),
             (exam, 100, "Exam mark"),
         ):
             try:
-                mark = int(value)
+                value = int(mark)
             except ValueError:
                 raise ValueError("{} must be a whole number.".format(label))
-            if mark < 0 or mark > maximum:
-                raise ValueError(
-                    "{} must be between 0 and {}.".format(label, maximum)
-                )
-            marks.append(mark)
+            if value < 0 or value > maximum:
+                raise ValueError("{} must be between 0 and {}.".format(label, maximum))
+            marks.append(value)
 
         return {
-            "code": str(code_number),
-            "name": name.strip(),
+            "code": code,
+            "name": name,
             "cw1": marks[0],
             "cw2": marks[1],
             "cw3": marks[2],
@@ -211,38 +244,38 @@ class StudentManager:
         }
 
     def save_students(self):
-        with open(self.file_name, "w", encoding="utf-8", newline="") as file:
+        with open(self.data_file, "w", encoding="utf-8", newline="") as file:
             file.write(str(len(self.students)) + "\n")
             for student in self.students:
-                file.write(
-                    "{},{},{},{},{},{}\n".format(
-                        student["code"],
-                        student["name"],
-                        student["cw1"],
-                        student["cw2"],
-                        student["cw3"],
-                        student["exam"],
-                    )
-                )
+                file.write("{},{},{},{},{},{}\n".format(
+                    student["code"],
+                    student["name"],
+                    student["cw1"],
+                    student["cw2"],
+                    student["cw3"],
+                    student["exam"],
+                ))
 
     def percentage(self, student):
         coursework = student["cw1"] + student["cw2"] + student["cw3"]
         return (coursework + student["exam"]) / 160 * 100
 
+    def coursework_total(self, student):
+        return student["cw1"] + student["cw2"] + student["cw3"]
+
     def grade(self, student):
-        percent = self.percentage(student)
-        if percent >= 70:
+        percentage = self.percentage(student)
+        if percentage >= 70:
             return "A"
-        if percent >= 60:
+        if percentage >= 60:
             return "B"
-        if percent >= 50:
+        if percentage >= 50:
             return "C"
-        if percent >= 40:
+        if percentage >= 40:
             return "D"
         return "F"
 
     def format_student(self, student):
-        coursework = student["cw1"] + student["cw2"] + student["cw3"]
         return (
             "Student Name: {}\n"
             "Student Number: {}\n"
@@ -253,59 +286,49 @@ class StudentManager:
         ).format(
             student["name"],
             student["code"],
-            coursework,
+            self.coursework_total(student),
             student["exam"],
             self.percentage(student),
             self.grade(student),
         )
 
-    def show_records(self, title, students, include_summary=False):
-        self.results_title.config(text=title.upper())
+    def show_records(self, title, students, summary=False):
+        self.results_heading.config(text=title.upper())
         self.output.delete("1.0", "end")
-
         if not students:
             self.output.insert("end", "No student records found.")
-        else:
-            text = "\n\n".join(self.format_student(student) for student in students)
-            self.output.insert("end", text)
+            self.results_frame.tkraise()
+            return
 
-            if include_summary:
-                average = sum(
-                    self.percentage(student) for student in students
-                ) / len(students)
-                self.output.insert(
-                    "end",
-                    "\n\nCLASS SUMMARY\n"
-                    "Total number of students: {}\n"
-                    "Average percentage mark: {:.2f}%".format(
-                        len(students), average
-                    ),
-                )
-
+        sections = [self.format_student(student) for student in students]
+        self.output.insert("end", "\n\n".join(sections))
+        if summary:
+            average = sum(self.percentage(student) for student in students) / len(students)
+            summary_text = (
+                "\n\nCLASS SUMMARY\n"
+                "Total number of students: {}\n"
+                "Average percentage mark: {:.2f}%"
+            ).format(len(students), average)
+            self.output.insert("end", summary_text)
         self.output.see("1.0")
-        self.results.tkraise()
+        self.results_frame.tkraise()
 
     def view_all(self):
         self.show_records("All Student Records", self.students, True)
 
-    def find_student(self, search_text):
-        search_text = search_text.strip().casefold()
+    def find_student(self, query):
+        query = query.strip().casefold()
         for student in self.students:
-            if search_text in (
-                student["name"].casefold(),
-                student["code"].casefold(),
-            ):
+            if query in (student["name"].casefold(), student["code"].casefold()):
                 return student
         return None
 
-    def find_student_window(self):
+    def view_individual(self):
         window = tk.Toplevel(self.root)
         window.title("Find Student")
         window.configure(bg=CARD)
 
-        tk.Label(
-            window, text="Name or student number:", bg=CARD
-        ).pack(pady=(12, 4))
+        tk.Label(window, text="Name or student number:", bg=CARD).pack(pady=(12, 4))
         search = tk.Entry(window, width=30)
         search.pack(padx=20)
         search.focus_set()
@@ -313,21 +336,15 @@ class StudentManager:
         def search_now():
             student = self.find_student(search.get())
             if student is None:
-                messagebox.showerror(
-                    "Not Found", "No matching student was found.", parent=window
-                )
+                messagebox.showerror("Not Found", "No matching student was found.")
             else:
                 window.destroy()
                 self.show_records("Student Record", [student])
 
         tk.Button(
-            window,
-            text="Search",
-            command=search_now,
-            bg=BUTTON,
-            fg="#333333",
-            relief="flat",
-            width=16,
+            window, text="Search", command=search_now, bg=BUTTON, fg="#333333",
+            activebackground="#AFA797", activeforeground="#333333",
+            relief="flat", bd=0, highlightthickness=0, width=16
         ).pack(pady=12)
         search.bind("<Return>", lambda event: search_now())
 
@@ -341,48 +358,39 @@ class StudentManager:
             student = min(self.students, key=self.percentage)
             self.show_records("Lowest Total Score", [student])
 
-    def sort_window(self):
+    def sort_records(self):
         window = tk.Toplevel(self.root)
         window.title("Sort Records")
         window.configure(bg=CARD)
 
         direction = tk.StringVar(value="Ascending")
-        tk.Radiobutton(
-            window, text="Ascending", variable=direction, value="Ascending",
-            bg=CARD
-        ).pack(anchor="w", padx=25, pady=(12, 4))
-        tk.Radiobutton(
-            window, text="Descending", variable=direction, value="Descending",
-            bg=CARD
-        ).pack(anchor="w", padx=25)
+        ttk.Radiobutton(window, text="Ascending", variable=direction,
+                        value="Ascending").pack(anchor="w", padx=25, pady=(12, 4))
+        ttk.Radiobutton(window, text="Descending", variable=direction,
+                        value="Descending").pack(anchor="w", padx=25)
 
         def apply_sort():
-            reverse = direction.get() == "Descending"
+            descending = direction.get() == "Descending"
             sorted_students = sorted(
                 self.students,
                 key=lambda student: student["name"].casefold(),
-                reverse=reverse,
+                reverse=descending,
             )
             window.destroy()
             self.show_records(direction.get() + " Student Records", sorted_students)
 
         tk.Button(
-            window,
-            text="Sort",
-            command=apply_sort,
-            bg=BUTTON,
-            fg="#333333",
-            relief="flat",
-            width=12,
+            window, text="Sort", command=apply_sort, bg=BUTTON, fg="#333333",
+            relief="flat", bd=0, highlightthickness=0, width=12
         ).pack(pady=12)
 
-    def student_window(self, title, student=None):
+    def student_dialog(self, title, student=None):
         window = tk.Toplevel(self.root)
         window.title(title)
         window.configure(bg=CARD)
         window.resizable(False, False)
 
-        labels = (
+        fields = (
             ("Student number", "code"),
             ("Student name", "name"),
             ("Coursework 1", "cw1"),
@@ -391,8 +399,7 @@ class StudentManager:
             ("Exam mark", "exam"),
         )
         entries = {}
-
-        for row, (label, key) in enumerate(labels):
+        for row, (label, key) in enumerate(fields):
             tk.Label(window, text=label + ":", bg=CARD).grid(
                 row=row, column=0, sticky="e", padx=10, pady=5
             )
@@ -405,13 +412,13 @@ class StudentManager:
         entries["code"].focus_set()
         return window, entries
 
-    def add_student_window(self):
-        window, entries = self.student_window("Add Student")
+    def add_student(self):
+        window, entries = self.student_dialog("Add Student")
 
-        def save_student():
+        def save_new_student():
             values = {key: entry.get() for key, entry in entries.items()}
             try:
-                student = self.check_student(
+                student = self.validate_student(
                     values["code"],
                     values["name"],
                     values["cw1"],
@@ -421,39 +428,33 @@ class StudentManager:
                 )
                 if any(item["code"] == student["code"] for item in self.students):
                     raise ValueError("That student number already exists.")
-
                 self.students.append(student)
                 self.save_students()
             except ValueError as error:
-                messagebox.showerror(
-                    "Invalid Student", str(error), parent=window
-                )
+                messagebox.showerror("Invalid Student", str(error), parent=window)
                 return
-
             window.destroy()
-            messagebox.showinfo(
-                "Student Added", "The student was saved.", parent=self.root
-            )
+            messagebox.showinfo("Student Added", "The student was saved.", parent=self.root)
             self.view_all()
 
         tk.Button(
             window,
             text="Add Student",
-            command=save_student,
+            command=save_new_student,
             bg=BUTTON,
             fg="#333333",
             relief="flat",
             width=16,
         ).grid(row=6, column=0, columnspan=2, pady=12)
 
-    def delete_student_window(self):
+    def delete_student(self):
         window = tk.Toplevel(self.root)
         window.title("Delete Student")
         window.configure(bg=CARD)
 
-        tk.Label(
-            window, text="Name or student number:", bg=CARD
-        ).pack(pady=(12, 4))
+        tk.Label(window, text="Name or student number:", bg=CARD).pack(
+            pady=(12, 4)
+        )
         search = tk.Entry(window, width=30)
         search.pack(padx=20)
 
@@ -461,24 +462,20 @@ class StudentManager:
             student = self.find_student(search.get())
             if student is None:
                 messagebox.showerror(
-                    "Not Found",
-                    "No matching student was found.",
-                    parent=window,
+                    "Not Found", "No matching student was found.", parent=window
                 )
                 return
-
-            if messagebox.askyesno(
+            confirm = messagebox.askyesno(
                 "Delete Student",
                 "Delete {}?".format(student["name"]),
                 parent=window,
-            ):
+            )
+            if confirm:
                 self.students.remove(student)
                 self.save_students()
                 window.destroy()
                 messagebox.showinfo(
-                    "Student Deleted",
-                    "The student was deleted.",
-                    parent=self.root,
+                    "Student Deleted", "The student was deleted.", parent=self.root
                 )
                 self.view_all()
 
@@ -493,14 +490,14 @@ class StudentManager:
         ).pack(pady=12)
         search.bind("<Return>", lambda event: remove_student())
 
-    def update_student_window(self):
+    def update_student(self):
         window = tk.Toplevel(self.root)
         window.title("Update Student")
         window.configure(bg=CARD)
 
-        tk.Label(
-            window, text="Name or student number:", bg=CARD
-        ).pack(pady=(12, 4))
+        tk.Label(window, text="Name or student number:", bg=CARD).pack(
+            pady=(12, 4)
+        )
         search = tk.Entry(window, width=30)
         search.pack(padx=20)
 
@@ -508,21 +505,16 @@ class StudentManager:
             student = self.find_student(search.get())
             if student is None:
                 messagebox.showerror(
-                    "Not Found",
-                    "No matching student was found.",
-                    parent=window,
+                    "Not Found", "No matching student was found.", parent=window
                 )
                 return
-
             window.destroy()
-            edit_window, entries = self.student_window(
-                "Update Student", student
-            )
+            edit_window, entries = self.student_dialog("Update Student", student)
 
             def save_update():
                 values = {key: entry.get() for key, entry in entries.items()}
                 try:
-                    updated = self.check_student(
+                    updated = self.validate_student(
                         values["code"],
                         values["name"],
                         values["cw1"],
@@ -531,27 +523,21 @@ class StudentManager:
                         values["exam"],
                     )
                     if any(
-                        item is not student
-                        and item["code"] == updated["code"]
+                        item is not student and item["code"] == updated["code"]
                         for item in self.students
                     ):
-                        raise ValueError(
-                            "That student number belongs to another student."
-                        )
-
-                    self.students[self.students.index(student)] = updated
+                        raise ValueError("That student number already belongs to another student.")
+                    index = self.students.index(student)
+                    self.students[index] = updated
                     self.save_students()
                 except ValueError as error:
                     messagebox.showerror(
                         "Invalid Student", str(error), parent=edit_window
                     )
                     return
-
                 edit_window.destroy()
                 messagebox.showinfo(
-                    "Student Updated",
-                    "The student was updated.",
-                    parent=self.root,
+                    "Student Updated", "The student was updated.", parent=self.root
                 )
                 self.view_all()
 
@@ -579,18 +565,15 @@ class StudentManager:
 
 def main():
     try:
+        data_file = find_data_file()
         root = tk.Tk()
-        root.withdraw()
         StudentManager(root)
-        root.deiconify()
         root.mainloop()
     except (FileNotFoundError, OSError, ValueError) as error:
-        error_root = tk.Tk()
-        error_root.withdraw()
-        messagebox.showerror(
-            "Could Not Load Students", str(error), parent=error_root
-        )
-        error_root.destroy()
+        root = tk.Tk()
+        root.withdraw()
+        messagebox.showerror("Could Not Load Students", str(error), parent=root)
+        root.destroy()
 
 
 if __name__ == "__main__":
